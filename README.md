@@ -1,6 +1,8 @@
-# website-2027
+# website
 
-Personal site. Vite + React + TypeScript, served as static assets from a Cloudflare Worker.
+My personal site, [chroxify.com](https://chroxify.com). Vite + React + TypeScript, served as static assets from a Cloudflare Worker.
+
+`main` holds this year's site. Each earlier year is archived on a branch of its own (`2021`, `2023`, `2024`, `2025`, `2026`); those stay on Vercel, and nothing on `main` deploys them.
 
 ```sh
 bun install
@@ -8,12 +10,27 @@ bun run dev          # local dev server (Vite + workerd)
 bun run check-types  # TypeScript
 bun run build        # type check, build to dist/, then prerender every page
 bun run preview      # build, prerender and serve the production bundle locally
-bun run deploy       # build, prerender and ship with wrangler
+bun run deploy       # build, prerender and ship with wrangler (by hand; main deploys itself)
 ```
 
 Routes: `/` (home), `/writing` and `/writing/<slug>` (posts in `content/posts`), `/crafts` and `/crafts/<slug>` (`content/crafts`), `/work/<slug>` (case studies in `content/work`). A post with `draft: true` is listed as an unlinked Soon row; its page opens only in dev.
 
 After `vite build`, `scripts/prerender.ts` renders every page to `dist/client/<path>/index.html` with its own title, description and Open Graph tags, and writes `404.html`, `rss.xml`, `sitemap.xml` and `robots.txt`. The client hydrates a prerendered page in place. Cloudflare serves `/writing` from `writing/index.html` (`html_handling: "drop-trailing-slash"`) and `404.html` with a 404 status for any other path (`not_found_handling: "404-page"`), where the client router draws the not-found page.
+
+## Deploy
+
+Cloudflare Workers Builds deploys the Worker `website` (`wrangler.jsonc`) on every push to `main`. Its settings, under Workers & Pages → `website` → Settings → Build:
+
+| Setting | Value |
+| --- | --- |
+| Git repository | `chroxify/website`, production branch `main` |
+| Build command | `bun run build` |
+| Deploy command | `bunx wrangler deploy` |
+| Root directory | `/` |
+
+Cloudflare finds `bun.lock` and installs with Bun. `bun run build` type checks, builds to `dist/` and prerenders every page; `wrangler deploy` uploads `dist/client` as assets with the Worker in `worker/index.ts`. Pull requests and other branches get preview builds only if that is turned on in the same settings.
+
+The Worker reads two secrets (see [Worker](#worker)). Set them once in the dashboard under Settings → Variables and Secrets, or with `bunx wrangler secret put <NAME>`. The custom domain `chroxify.com` is attached under Settings → Domains & Routes.
 
 ## First load
 

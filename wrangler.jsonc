@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "website-2027",
+  "name": "website",
   "compatibility_date": "2026-10-01",
   // A small Worker for /api/* (the footer's visitor line, worker/visit.ts);
   // every other path is a static asset. Each page is prerendered to

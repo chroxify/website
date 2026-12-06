@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "website-2027",
+      "name": "website",
       "dependencies": {
         "@number-flow/react": "^0.6.2",
         "motion": "^14.14.0",
