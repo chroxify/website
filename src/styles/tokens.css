@@ -1,0 +1,354 @@
+/* Design tokens. Ported from Shinsa's system (packages/ui/src/styles/globals.css,
+   docs/design.md) and reshaped for a reading site: the same neutral ramps,
+   one blue, hairlines and easing; pill controls and one soft surface radius
+   instead of Shinsa's small corners; a type scale built for long-form text.
+
+   Every colour is one `light-dark()` value, so a theme is only a
+   `color-scheme`: the page always follows the system, and `data-theme` on
+   any element pins that subtree (the /design specimens use it). Tokens resolve where they are used, so a dark region on a
+   light page reads its own values. */
+
+/* ── Utility namespaces and type ───────────────────────────────────────── */
+/* Only this system's tokens exist as utilities: Tailwind's own palette,
+   radii, shadows, type sizes and curves are cleared, so `bg-blue-500` or
+   `rounded-lg` fails to build a class instead of slipping in a value from
+   outside the system. Spacing keeps Tailwind's 4px scale. */
+@theme {
+  --color-*: initial;
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-*: initial;
+  --ease-*: initial;
+  --font-*: initial;
+
+  /* Areal is variable: medium sits at 450, semibold at 550, bold at 600. */
+  --font-weight-normal: 400;
+  --font-weight-medium: 450;
+  --font-weight-semibold: 550;
+  --font-weight-bold: 600;
+
+  /* The type scale. base (15px) is the reading size; 2xs is for meta lines
+     and counts only. Tracking tightens as the size grows, so display sizes
+     hold together and small sizes stay open. */
+  --text-2xs: 0.75rem;
+  --text-2xs--line-height: 1rem;
+  --text-2xs--letter-spacing: -0.005em;
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-xs--letter-spacing: -0.01em;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-sm--letter-spacing: -0.01em;
+  --text-base: 0.9375rem;
+  --text-base--line-height: 1.5rem;
+  --text-base--letter-spacing: -0.015em;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.625rem;
+  --text-lg--letter-spacing: -0.02em;
+  --text-xl: 1.375rem;
+  --text-xl--line-height: 1.75rem;
+  --text-xl--letter-spacing: -0.025em;
+  --text-2xl: 1.75rem;
+  --text-2xl--line-height: 2rem;
+  --text-2xl--letter-spacing: -0.03em;
+  --text-3xl: 2.5rem;
+  --text-3xl--line-height: 2.75rem;
+  --text-3xl--letter-spacing: -0.035em;
+}
+
+/* ── Fonts ─────────────────────────────────────────────────────────────── */
+@font-face {
+  font-family: "ABC Areal";
+  src: url("../assets/fonts/ABCAreal.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "ABC Areal Mono";
+  src: url("../assets/fonts/ABCArealMono.woff2") format("woff2-variations");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+/* Areal Mono has no box-drawing glyphs, so lines and blocks come from Menlo
+   (DejaVu Sans Mono shares its metrics), scaled from its 0.602em advance to
+   Areal Mono's 0.61em so every column stays one cell. */
+@font-face {
+  font-family: "ABC Areal Mono";
+  src: local("Menlo"), local("Menlo-Regular"), local("DejaVu Sans Mono"), local("DejaVuSansMono");
+  unicode-range: U+2500-257F, U+25A0-25FF;
+  size-adjust: 101.38%;
+  font-weight: 100 900;
+  font-style: normal;
+}
+/* Until Areal loads, text is set in Arial scaled to Areal's width and given
+   its vertical metrics (878 / 210 / 0 per 1000), so lines break and stand
+   where Areal's will. Areal widens with weight and Arial does not, so each
+   weight band gets its own scale, measured on the site's own copy: 100.9%
+   at 400 and 101% at 450. Arial's space is wider than Areal's, so the space
+   gets a face of its own at 85% of that, declared last so it wins: it moves
+   where lines break without changing any visible letter. A line that fills
+   its column almost exactly can still break apart from Areal, so this
+   covers a reader whose Areal is late; the preload in index.html and the
+   small subset in assets/fonts bring it in early.
+   The ranges are Areal's own character set: a character Areal lacks still
+   falls through to the rest of the stack. */
+@font-face {
+  font-family: "ABC Areal Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans-Regular"), local("Arimo");
+  unicode-range: U+20-7E, U+A0-AB, U+AE-B4, U+B6-137, U+139-148, U+14A-17E, U+2013-2014, U+2018-201A, U+201C-201E,
+    U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122, U+2190-2193, U+2212;
+  font-weight: 100 424;
+  size-adjust: 100.9%;
+  ascent-override: 87.02%;
+  descent-override: 20.81%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "ABC Areal Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans-Regular"), local("Arimo");
+  unicode-range: U+20-7E, U+A0-AB, U+AE-B4, U+B6-137, U+139-148, U+14A-17E, U+2013-2014, U+2018-201A, U+201C-201E,
+    U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122, U+2190-2193, U+2212;
+  font-weight: 425 549;
+  size-adjust: 101%;
+  ascent-override: 86.93%;
+  descent-override: 20.79%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "ABC Areal Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold");
+  unicode-range: U+20-7E, U+A0-AB, U+AE-B4, U+B6-137, U+139-148, U+14A-17E, U+2013-2014, U+2018-201A, U+201C-201E,
+    U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122, U+2190-2193, U+2212;
+  font-weight: 550 900;
+  size-adjust: 101%;
+  ascent-override: 86.93%;
+  descent-override: 20.79%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "ABC Areal Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans-Regular"), local("Arimo");
+  unicode-range: U+20, U+A0;
+  font-weight: 100 424;
+  size-adjust: 85%;
+  ascent-override: 103.29%;
+  descent-override: 24.71%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "ABC Areal Fallback";
+  src: local("Arial"), local("ArialMT"), local("Liberation Sans"), local("LiberationSans-Regular"), local("Arimo");
+  unicode-range: U+20, U+A0;
+  font-weight: 425 549;
+  size-adjust: 85.08%;
+  ascent-override: 103.20%;
+  descent-override: 24.68%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "ABC Areal Fallback";
+  src: local("Arial Bold"), local("Arial-BoldMT"), local("Liberation Sans Bold"), local("LiberationSans-Bold"), local("Arimo Bold");
+  unicode-range: U+20, U+A0;
+  font-weight: 550 900;
+  size-adjust: 85.08%;
+  ascent-override: 103.20%;
+  descent-override: 24.68%;
+  line-gap-override: 0%;
+}
+@font-face {
+  font-family: "ABC Areal Mono Fallback";
+  src: local("Menlo"), local("Menlo-Regular"), local("DejaVu Sans Mono"), local("DejaVuSansMono"),
+    local("Courier New"), local("CourierNewPSMT");
+  unicode-range: U+20-7E, U+A0-AB, U+AE-B4, U+B6-137, U+139-148, U+14A-17E, U+2013-2014, U+2018-201A, U+201C-201E,
+    U+2020-2022, U+2026, U+2030, U+2039-203A, U+20AC, U+2122, U+2190-2193, U+2212;
+  size-adjust: 101.32%;
+  ascent-override: 86.66%;
+  descent-override: 20.73%;
+  line-gap-override: 0%;
+}
+
+/* ── Theme ─────────────────────────────────────────────────────────────── */
+:root {
+  color-scheme: light dark;
+}
+[data-theme="light"] {
+  color-scheme: light;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+/* ── Colour ────────────────────────────────────────────────────────────── */
+/* Unregistered custom properties inherit as text, so a light-dark() value
+   resolves at the element that uses it, in that element's scheme. */
+:root {
+  /* The page itself. In dark it sits a step below bg-1, so a card on the
+     page reads as raised without a shadow. */
+  --background: light-dark(oklch(1 0 0), oklch(0.174 0.004 285.97));
+
+  /* Neutral surfaces: bg-1 (base) → bg-4 (most recessed). */
+  --bg-1: light-dark(oklch(1 0 0), oklch(0.197 0.004 286.03));
+  --bg-2: light-dark(oklch(0.973 0.001 286.38), oklch(0.228 0.006 285.93));
+  --bg-3: light-dark(oklch(0.955 0.002 247.84), oklch(0.257 0.006 286));
+  --bg-4: light-dark(oklch(0.928 0.003 264.54), oklch(0.299 0.007 285.96));
+
+  /* Foregrounds: fg-1 (faintest) → fg-4 (strongest). fg-2 and up carry
+     text and clear 4.5:1 on bg-1 and bg-2. fg-1 is decorative only: rules,
+     watermarks, disabled glyphs, never words a reader needs. */
+  --fg-1: light-dark(oklch(0.764 0.004 271.36), oklch(0.54 0.008 286.14));
+  --fg-2: light-dark(oklch(0.543 0.009 278.5), oklch(0.655 0.009 286.15));
+  --fg-3: light-dark(oklch(0.443 0.008 277), oklch(0.787 0.007 286.24));
+  --fg-4: light-dark(oklch(0.21 0.008 274.53), oklch(0.946 0.001 286.37));
+
+  /* Alpha ramps: the same steps as washes that layer on any surface, a
+     shader or an image included. */
+  --bg-a1: light-dark(oklch(0 0 0 / 0.027), oklch(1 0 0 / 0.039));
+  --bg-a2: light-dark(oklch(0 0 0 / 0.047), oklch(1 0 0 / 0.071));
+  --bg-a3: light-dark(oklch(0 0 0 / 0.075), oklch(1 0 0 / 0.11));
+  --bg-a4: light-dark(oklch(0 0 0 / 0.118), oklch(1 0 0 / 0.169));
+  --fg-a1: light-dark(oklch(0 0 0 / 0.29), oklch(1 0 0 / 0.29));
+  --fg-a2: light-dark(oklch(0 0 0 / 0.388), oklch(1 0 0 / 0.4));
+  --fg-a3: light-dark(oklch(0 0 0 / 0.561), oklch(1 0 0 / 0.639));
+  --fg-a4: light-dark(oklch(0.21 0.008 274.53 / 0.859), oklch(1 0 0 / 0.91));
+
+  /* The one accent. Everything that is "the colour" (links, focus, the
+     primary button, selection on a tinted block) reads primary-*, so the
+     accent is changed here and nowhere else. primary-text is the step that
+     reads as text on the page; primary-4 is a fill. The tints mix in oklab:
+     in oklch, white's hue of 0 swings the blue through violet to pink. */
+  --primary-4: light-dark(oklch(0.6 0.215 256), oklch(0.62 0.2 256));
+  --primary-text: light-dark(oklch(0.6 0.215 256), oklch(0.72 0.17 256));
+  /* The fill under a pointer: a step deeper in light, a step brighter in
+     dark, so hover always moves away from the page. */
+  --primary-5: light-dark(
+    color-mix(in oklab, var(--primary-4) 86%, black),
+    color-mix(in oklab, var(--primary-4) 86%, white)
+  );
+  --primary-1: color-mix(in oklab, var(--primary-4) 10%, var(--background));
+  --primary-2: color-mix(in oklab, var(--primary-4) 40%, var(--background));
+  --primary-3: color-mix(in oklab, var(--primary-4) 70%, var(--background));
+  --primary-a1: color-mix(in oklab, var(--primary-4) 8%, transparent);
+  --primary-a2: color-mix(in oklab, var(--primary-4) 14%, transparent);
+  --primary-a3: color-mix(in oklab, var(--primary-4) 22%, transparent);
+  --primary-a4: color-mix(in oklab, var(--primary-4) 32%, transparent);
+  --primary-foreground: oklch(1 0 0);
+
+  /* Hairlines: one border colour for every edge, rule and ring. */
+  --hairline: var(--bg-3);
+  --hairline-strong: var(--bg-4);
+
+  /* Focus: a 2px outline a step off the accent, held 2px off the edge so
+     it reads on any fill. An outline, not a shadow, so it never fights a
+     control's own shadow and follows every radius. */
+  --focus-ring-color: var(--primary-3);
+  --focus-ring-width: 2px;
+  --focus-ring-offset: 2px;
+
+  /* Hover: the one fill and edge anything under the pointer takes, a
+     secondary button and a linked card alike. The edge appears only on
+     hover, so a quiet control has no border at rest. */
+  --hover-fill: var(--bg-3);
+  --hover-edge: var(--bg-a4);
+
+  /* The shader palette: a base, the tone it folds into and the accent
+     glowing in the folds. Dark lifts the fold and the glow further from
+     the page than the surface ramp does, or the field reads as mud. */
+  --shader-base: light-dark(oklch(0.973 0.001 286.38), oklch(0.19 0.005 280));
+  --shader-fold: light-dark(oklch(0.928 0.003 264.54), oklch(0.255 0.006 275));
+  --shader-glow: light-dark(
+    color-mix(in oklab, oklch(0.6 0.215 256) 40%, white),
+    oklch(0.33 0.055 258)
+  );
+
+  /* Selection: a quiet grey wash, so selected text reads as one calm
+     band and keeps its own colour, and the blue stays for links and
+     focus. A tinted block overrides --selection. */
+  --selection: light-dark(oklch(0 0 0 / 0.1), oklch(1 0 0 / 0.16));
+}
+
+/* ── Shadows ───────────────────────────────────────────────────────────── */
+:root {
+  /* A surface is drawn by its hairline, never by a drop shadow alone. The
+     ring is inset so it never adds to the box and stays crisp on dark. */
+  --hairline-shadow: inset 0 0 0 1px var(--hairline);
+
+  /* Raised: the hairline plus a soft two-layer lift that only light shows;
+     on a dark page a drop shadow reads as nothing, so dark keeps the ring
+     and lets bg-1 over the darker page do the lifting. */
+  --raised-shadow:
+    inset 0 0 0 1px var(--hairline), 0 1px 2px light-dark(oklch(0 0 0 / 0.04), transparent),
+    0 6px 16px -4px light-dark(oklch(0 0 0 / 0.06), transparent);
+
+  /* Control: raised chrome on a solid fill (the primary button). A dark
+     ring and a 1px top highlight give it a pressable edge in both themes. */
+  --control-shadow:
+    0 1px 1px oklch(0 0 0 / 0.1), 0 0 0 1px oklch(0 0 0 / 0.08), inset 0 1px 0 oklch(1 0 0 / 0.16);
+
+  /* Under the pointer: the hover edge as a ring (secondary buttons and
+     linked cards). One inset layer, like the hairline, so the two ease
+     into each other. */
+  --hover-shadow: inset 0 0 0 1px var(--hover-edge);
+}
+
+/* ── Shape ─────────────────────────────────────────────────────────────── */
+/* Where this differs from Shinsa: every control is a pill, every surface
+   shares one soft radius, and anything nested inside a surface takes the
+   surface radius minus its inset, so curves stay concentric. Static values
+   live in @theme, so each is both a variable and a `rounded-*` utility. */
+@theme static {
+  --radius-pill: 9999px;
+  --radius-surface: 1.25rem;
+  --surface-inset: 0.375rem;
+  --radius-nested: calc(var(--radius-surface) - var(--surface-inset));
+  /* Press: a button's background draws in by a fixed inset while its
+     label holds still, so a wide button presses exactly like a short one. */
+  --press-inset-x: 1px;
+  --press-inset-y: 0.5px;
+  /* Inline marks inside text (code, a key): small, so they sit in a line. */
+  --radius-inline: 0.3125rem;
+}
+
+/* ── Motion ────────────────────────────────────────────────────────────── */
+/* One scale, named by role. Where this differs from Shinsa (whose state is
+   instant, like a native app): a page is not an app, so hover, press and
+   focus ease over a short --duration-state. Movement, popups and sheets
+   keep Shinsa's durations and curves. src/lib/motion.ts mirrors these for
+   Motion and element.animate. */
+@theme static {
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-emphasized: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Surfaces: a card's fill and edge, spread evenly over the hover so the
+     colour change is as visible as what moves with it. */
+  --ease-surface: cubic-bezier(0.25, 0.1, 0.25, 1);
+
+  --duration-state: 120ms;
+  --duration-popup: 150ms;
+  --duration-move: 200ms;
+  --duration-sheet: 250ms;
+}
+
+/* ── Layout ────────────────────────────────────────────────────────────── */
+/* One centred column for every page. --measure holds a line of body text
+   near 70 characters, and every page, /design included, uses it. The gutter is the least space beside the
+   column, so a phone keeps 20px and a wide screen 32px. The rhythm sets
+   the space between the header and a page, between sections, and before
+   the footer. */
+@theme static {
+  --measure: 40rem;
+  --gutter: clamp(1.25rem, 4vw, 2rem);
+  /* The header's own height, and the room above its line: the name sits
+     40px below the top edge (28px of inset plus the 12px it is centred
+     in). The footer leaves the same 40px under its line. */
+  --header-height: 4.5rem;
+  --header-inset-top: 1.75rem;
+  --footer-inset-bottom: 2.5rem;
+  --space-page: 4rem;
+  --space-section: 2.5rem;
+  --space-footer: 5rem;
+}

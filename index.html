@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Design Engineer based in Berlin, Germany." />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#101012" />
+    <link rel="preload" href="/src/assets/fonts/ABCAreal.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title="Writing · Christo Todorov" href="/rss.xml" />
+    <title>Christo Todorov</title>
+    <!-- A reload (or a return from another site) that will land back down
+         the page skips the first load's entrance: the page is simply where
+         it was. The place comes from lib/scroll-memory.ts's store. A page
+         framed by the site itself (the 404 TV, the arcade) is a picture of
+         the page as it stands, so it skips the entrance too. -->
+    <script>
+      try {
+        if (window.self !== window.top) document.documentElement.dataset.resumed = "";
+        var id = history.state && history.state.scrollId;
+        var list = id && !location.hash ? JSON.parse(sessionStorage.getItem("scroll-memory") || "[]") : [];
+        for (var i = 0; i < list.length; i++) {
+          if (list[i][0] === id && list[i][1] > 0) document.documentElement.dataset.resumed = "";
+        }
+      } catch (error) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

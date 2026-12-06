@@ -1,0 +1,97 @@
+---
+slug: teleport
+title: Teleport
+description: How an iOS paywall hands a shopper to a checkout page of that same paywall in Safari, takes the payment with Apple Pay through Stripe, and brings them back into the app with access.
+date: 2026-10-22
+company: Superwall
+type: App to web checkout
+role: Design engineering
+draft: true
+---
+
+import { SideNote } from "@/components/article";
+import { TeleportDemo } from "@/components/posts/teleport";
+
+> **To write:** one or two paragraphs on what Teleport is, in your words. What it does for the developer, and why it
+> was hard: a tab that reloads, a link that opens the wrong app, a payment that lands a second after they gave up.
+
+<TeleportDemo />
+
+## Why send a shopper to the web at all <Toc label="Why the web" />
+
+> **To write:** the reason web checkout exists now, in the public framing only.
+
+- Public wording to lean on: "Keep more of every iOS sale" (superwall.com/features/teleport), "Teleport: a checkout
+  page you design, not a generic one" (October 2026 changelog).
+- Fees: only the public FAQ framing (the US storefront, the court status of a link-out fee, Apple's proposed 15% from
+  August 2026). Nothing from the calculator beyond "illustrative".
+- From the public docs: Teleport pays off when the shopper can pay with Apple Pay; without it, most teleported
+  shoppers don't finish.
+
+## The checkout is a page of the paywall <Toc label="A page of the paywall" />
+
+> **To write:** why the checkout is one of the paywall's own pages and not a generic Stripe form.
+
+> **To capture:** the editor with a page marked as the Checkout Page, drawn in its Safari frame.
+
+- One item in a page's menu, "Use as Checkout Page". One checkout page per paywall.
+- The canvas draws purple dashed "Opens in Browser" lines to it from every page that can buy.
+- It uses the paywall's own products and design, and the shopper can still switch plans on it.
+- Saving fails unless the page can really take a Stripe payment.
+- `checkoutPage` says where payment happens; the existing destination setting says how. No new enum member.
+
+## A redirect, not a session resume <Toc label="A redirect" />
+
+> **To write:** why the browser loads one fresh page instead of continuing the app's session.
+
+- "The browser loads one page, fresh… Back leaves for the app."
+- The product they tapped rides in the link's fragment. Safari treats a fragment-only change as navigation within
+  the page, so a reopen returns to the same tab instead of reloading.
+- Prices never travel: the app shows App Store prices, the page shows its own.
+
+## Opening before the tap <Toc label="Opening fast" />
+
+- A checkout is prepared in the background when the paywall opens, so the tap doesn't wait on a round trip.
+- Stripe is preconnected. Safari by default, for its Apple Pay and because it keeps a background tab alive.
+- One open tab only: a new one hands over to the tab that's already there.
+
+## Attribution the page can't fake <Toc label="Attribution" />
+
+- The sale is credited to the paywall, experiment and variant from the server-side record of the checkout, never
+  reported by the page.
+- A checkout the server can't trace back fails, instead of crediting the sale to the wrong place.
+
+## The waiting screen must never be seen appearing <Toc label="The waiting screen" />
+
+> **To write:** the hardest bit. The paywall keeps painting until the app actually leaves, and the browser events you'd
+> expect don't fire in that gap.
+
+- The screen is drawn before the app leaves, over a still of the paywall, and checked frame by frame.
+- Trade-off: the app switcher shows the waiting screen for a while. The price of coming back never showing it appear.
+- Its three choices, in the product's words: Complete in Browser, Continue In-App Instead, Cancel.
+
+## Three ways back <Toc label="Coming back" />
+
+- **A return link** on a different domain, because iOS never opens a universal link that points at the domain of the
+  page you're on.
+- **Checking the checkout** for a short while after a manual switch back, since they may have paid just before.
+- **A redemption code** minted when the payment completes, never emailed.
+
+<SideNote title="Leaving never ends a checkout">
+Cancel parks the checkout instead of killing it. A payment that lands after Cancel still redeems; an unpaid checkout
+only ends when it expires.
+</SideNote>
+
+## Finishing like an App Store purchase <Toc label="Finishing" />
+
+> **To write:** "A Stripe purchase is indistinguishable from an App Store purchase." Before, the return link always
+> closed the paywall.
+
+- The paywall hears that a purchase completed, its after-purchase actions run, and it closes only if its button says
+  so (iOS SDK 4.18.0 and later).
+
+## Impact <Toc label="Impact" />
+
+> **Optional:** a short highlight list, only what's public.
+
+- Announced at Superwall's keynote in New York, 22 October 2026; docs and iOS SDK 4.18.0 a week before.

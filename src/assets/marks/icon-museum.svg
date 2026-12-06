@@ -1,0 +1,30 @@
+<svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="512" height="512" fill="#111111"/>
+  <g fill="#F5F5F5">
+    <rect x="96" y="96" width="52.80" height="52.80" rx="15.31"/>
+    <rect x="162.8" y="96" width="52.80" height="52.80" rx="15.31" opacity="0.6"/>
+    <rect x="229.6" y="96" width="52.80" height="52.80" rx="15.31" opacity="0.8"/>
+    <rect x="296.4" y="96" width="52.80" height="52.80" rx="15.31" opacity="0.6"/>
+    <rect x="363.2" y="96" width="52.80" height="52.80" rx="15.31"/>
+    <rect x="96" y="162.8" width="52.80" height="52.80" rx="15.31" opacity="0.6"/>
+    <rect x="162.8" y="162.8" width="52.80" height="52.80" rx="15.31" opacity="0.85"/>
+    <rect x="229.6" y="162.8" width="52.80" height="52.80" rx="15.31"/>
+    <rect x="296.4" y="162.8" width="52.80" height="52.80" rx="15.31" opacity="0.85"/>
+    <rect x="363.2" y="162.8" width="52.80" height="52.80" rx="15.31" opacity="0.6"/>
+    <rect x="96" y="229.6" width="52.80" height="52.80" rx="15.31" opacity="0.8"/>
+    <rect x="162.8" y="229.6" width="52.80" height="52.80" rx="15.31"/>
+    <rect x="229.6" y="229.6" width="52.80" height="52.80" rx="15.31" opacity="0.6"/>
+    <rect x="296.4" y="229.6" width="52.80" height="52.80" rx="15.31"/>
+    <rect x="363.2" y="229.6" width="52.80" height="52.80" rx="15.31" opacity="0.8"/>
+    <rect x="96" y="296.4" width="52.80" height="52.80" rx="15.31" opacity="0.6"/>
+    <rect x="162.8" y="296.4" width="52.80" height="52.80" rx="15.31" opacity="0.85"/>
+    <rect x="229.6" y="296.4" width="52.80" height="52.80" rx="15.31"/>
+    <rect x="296.4" y="296.4" width="52.80" height="52.80" rx="15.31" opacity="0.85"/>
+    <rect x="363.2" y="296.4" width="52.80" height="52.80" rx="15.31" opacity="0.6"/>
+    <rect x="96" y="363.2" width="52.80" height="52.80" rx="15.31"/>
+    <rect x="162.8" y="363.2" width="52.80" height="52.80" rx="15.31" opacity="0.6"/>
+    <rect x="229.6" y="363.2" width="52.80" height="52.80" rx="15.31" opacity="0.8"/>
+    <rect x="296.4" y="363.2" width="52.80" height="52.80" rx="15.31" opacity="0.6"/>
+    <rect x="363.2" y="363.2" width="52.80" height="52.80" rx="15.31"/>
+  </g>
+</svg>

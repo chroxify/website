@@ -1,0 +1,88 @@
+---
+slug: canvas-editor
+title: Canvas editor
+description: How Superwall's editor grew from one paywall at a time into a canvas where onboarding and paywall pages sit side by side, and the lines between them decide where every user goes.
+date: 2026-03-10
+company: Superwall
+type: Canvas-based editor
+role: Design engineering
+draft: true
+---
+
+import { SideNote } from "@/components/article";
+import { DetourDemo, RoutesDemo } from "@/components/posts/canvas";
+
+> **To write:** what Superwall's editor is and who uses it, then what the canvas changed. A paragraph each.
+
+> **To capture:** the editor in Flow mode, a whole journey on the canvas with the minimap, taken from the editor itself.
+
+## One paywall at a time <Toc label="The problem" />
+
+> **To write:** the problem. Nobody's journey is one screen: a few onboarding questions, a paywall that depends on
+> the answers, maybe a permission prompt, a second offer for whoever closes the first.
+
+- Teams stitched journeys together from separate paywalls and campaigns, and the editor had no idea they belonged
+  together.
+- The first sketch, pages in a sidebar with a "next page" on each button, falls apart the moment a journey branches.
+
+## Buttons say next, routes say where <Toc label="Routes" />
+
+> **To write:** the decision you're happiest with: a button never holds a destination.
+
+<RoutesDemo />
+
+- A button only says "next" or "back". Where next goes lives on the line out of the page.
+- A page can have several lines, each with a rule; they're tried in order, the first whose rule holds wins, and a
+  line without a rule is the default.
+- The highlighted path on the canvas comes from the same function the phone runs, so the two can't disagree.
+- Routes are plain data saved with the paywall, so changing a journey never needs an app release.
+
+> **To capture:** a short clip of adding a second branch to a page and setting its conditions.
+
+## Lines that never hide <Toc label="Routing lines" />
+
+> **To write:** the first journey with a skip, and the line that ran straight behind the page it skipped.
+
+<DetourDemo />
+
+- Neighbours get one smooth step. A line that skips a page drops below every page in its way and comes back up just
+  in front of its target.
+- The line a preview's answers would take is drawn dashed and moving; the others are grey.
+
+## Drawing a connection <Toc label="Connecting pages" />
+
+> **To capture:** a short clip of dragging a line from one page to another.
+
+- Letting go anywhere over a page connects to it, not only on its handle.
+- Letting go far enough into empty canvas creates a new page there and connects it.
+- Small visible handles inside much larger hit areas. Hovering a connected input turns it red; clicking disconnects.
+
+## Warnings on the line itself <Toc label="Warnings" />
+
+- A line warns when the page it leaves has nothing that navigates forward, so the next page is unreachable.
+
+## Where pages sit isn't saved <Toc label="Computed layout" />
+
+> **To write:** why positions aren't saved, and why that felt wrong at first.
+
+- The layout is computed from the routes: the first page on the left, each page a column after the longest path to it,
+  loops grouped, unreachable pages set apart in their own column.
+- Dragging a page moves it while you work; snapping back to order is one click.
+
+## Making it feel like a design tool <Toc label="Feel" />
+
+- Scroll to pan, Space or the middle mouse button to drag, Cmd to zoom under the pointer. Clicking a page glides the
+  camera to it.
+- Each page is the real page, rendered by the same code as on a phone. Only what's on screen renders, and on big
+  journeys the previews wait for an idle moment.
+- A page only takes clicks when it's focused, so panning never presses a button by accident.
+
+<SideNote title="Built on">
+React Flow for the canvas; the nodes, lines, routing and layout on top of it are custom.
+</SideNote>
+
+## Impact <Toc label="Impact" />
+
+> **Optional:** a short highlight list, only what's public.
+
+- Launched publicly on 10 March 2026, with "no app updates, no new SDK integrations" in the launch post.

@@ -1,8 +1,20 @@
 ---
-title: Carousel
 slug: carousel
+title: Carousel
 description: Vertical & horizontal image carousel with indicators.
 date: 2024-07-08
+image: carousel.webp
+darkImage: carousel-dark.webp
+wide: true
 ---
 
-<Craft.Carousel />
+import { CarouselDemo } from "@/components/crafts/carousel";
+
+<CarouselDemo />
+
+The strip moves as one; the chosen photo is always pulled to the middle.
+
+```ts title="carousel.ts"
+const centre = Math.floor(count / 2);
+const offset = (centre - focused) * (tile + gap);
+```

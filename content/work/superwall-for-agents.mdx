@@ -1,0 +1,139 @@
+---
+slug: superwall-for-agents
+title: Superwall for agents
+description: How Superwall became something coding agents build with, from a browser MCP that drives the live editor to paywalls written as React apps in your own repo.
+date: 2026-09-18
+company: Superwall
+type: Agent experience
+role: Design engineering
+draft: true
+---
+
+import { Figure, SideNote } from "@/components/article";
+import { RelayDemo, SharedToolsDemo } from "@/components/posts/agents";
+
+## Superwall's editor <Toc label="The editor" />
+
+> **To write:** explain the editor first: what a paywall is, what people do in the editor, the sidebar AI chat that
+> already ran editor tools right in the browser tab.
+
+- The sidebar chat lived in the browser next to the paywall, so it could run editor tools directly: read the
+  selection, change a style, rewrite text, take a screenshot.
+
+## The problem <Toc label="The problem" />
+
+> **To write:** agents became the selling point, and the agent that knew your codebase couldn't touch the editor.
+
+- The chat only worked in that tab. Claude Code, with your app's code open, had no way in.
+- The obvious fix, a hosted MCP that edits paywalls on the server, means rebuilding every editor tool a second time.
+
+## Tools stay in the browser <Toc label="Gateway and relay" />
+
+> **To write:** the flip: the tools stay in the browser, the server only carries messages. Then how pairing works.
+
+> **To capture:** Claude Code in a terminal pairing with the editor through its code.
+
+<RelayDemo />
+
+- **Gateway:** the one MCP URL everyone adds to their agent.
+- **Relay:** one per editor session, opened only when a browser tab starts a session.
+- The browser connects to its relay and sends `hello` first. That handshake carries the editor's whole tool list.
+- The agent calls `attach_editor_session` with the pairing code, which is short-lived and used up once matched.
+- The gateway registers every browser tool on that agent's connection and sends `tools/list_changed`, so the agent
+  sees them as ordinary MCP tools.
+- Every call goes agent → gateway → relay → the tab, which runs it against the open paywall and sends the result
+  back the same way.
+
+> **To capture:** the editor showing a connected agent and its tool calls.
+
+## One list of tools, every chat <Toc label="Shared tools" />
+
+<SharedToolsDemo />
+
+- Tools are defined once, in the editor. The sidebar chat and every paired agent read that same list.
+- Ship a tool in the editor and every chat has it on its next turn, with nothing to install and no server to update.
+- That held when the sidebar's agent later moved to the server: it now claims the same relay session a paired agent
+  does.
+
+## Were we first? <Toc label="Were we first?" />
+
+> **To write:** your take. What I could find, with dates, so the claim stays honest:
+
+- **A relay between an agent and a live canvas existed before.** Talk to Figma (sonnylazuardi/cursor-talk-to-figma-mcp,
+  early 2025) pairs a Figma plugin and an MCP server over a WebSocket relay with channels. But its tools are written
+  twice, in the MCP server and in the plugin, and everything runs on your machine.
+- **Pages declaring their own tools existed before.** MCP-B (January 2025) and the WebMCP proposal from Google and
+  Microsoft (August 2025, Chrome early preview February 2026) let a page register tools for agents, reached through a
+  browser extension or the browser itself.
+- **Figma's own MCP is hosted** (`mcp.figma.com`) and writes by running Plugin API code on Figma's side; its local
+  desktop server can't write.
+- **What I didn't find elsewhere** by the editor MCP's public launch (June 2026): a hosted gateway, nothing to install,
+  where the tool list comes from the web app at pairing, so the page is the only place a tool is defined.
+- So "one of the first" holds for that combination. "The first browser MCP" doesn't.
+
+## Still not good enough <Toc label="Not good enough" />
+
+> **To write:** what kept coming up once agents could edit paywalls.
+
+- An agent in the editor still couldn't see what only lives in your codebase: brand colours, copy, components.
+- What it edited wasn't code. Tools that edit the structure behind a page are neat, but agents are best at writing
+  code, in a repo, with types, tests and a diff someone reviews.
+
+## Paywalls as React, in your repo <Toc label="React paywalls" />
+
+> **To write:** the bet: a paywall is a tiny app, not a template with slots.
+
+<Figure
+  src="/work/superwall-for-agents/studio.webp"
+  alt="Superwall Studio running locally, listing five paywall previews from the framework's examples"
+  width={1600}
+  height={1000}
+  caption="Studio running locally on five of the framework's examples: it previews paywalls from the repo against a real SDK host, and updates as files change."
+/>
+
+```tsx
+import { useProducts, usePurchase, useTranslation } from "superwall/hooks";
+
+export default function Paywall() {
+  const { getProduct } = useProducts();
+  const { purchase } = usePurchase();
+  const { t } = useTranslation();
+  const price = getProduct("monthly")?.variables.price;
+
+  return (
+    <main className="page">
+      <h1>{t("paywall.title")}</h1>
+      {/* No loading state: the store sheet is the feedback, and the SDK owns it. */}
+      <button className="button" onClick={() => purchase("monthly")}>
+        {t("paywall.cta", { price })}
+      </button>
+    </main>
+  );
+}
+```
+
+- A paywall is a folder under `superwall/` in your repo: a config, an app, components and messages.
+- Prices come from the store, so they can't be wrong. Purchases are handled.
+- The CLI previews it live, pushes an immutable version and promotes it; rolling back is promoting the previous one.
+- Reviewed in pull requests and written (by people, or by the agents they let write).
+
+## An API agents get right the first time <Toc label="API for agents" />
+
+- Small and typed: fewer ways to do the same thing.
+- Errors show live in the preview, where the agent is already looking, not after publishing.
+- A skill teaches the folder layout, hooks and design tokens, and tells agents to suggest it on their own when they
+  see a native paywall or onboarding screen.
+
+## How it went <Toc label="Timeline" />
+
+> **Optional:** the progress as a short timeline, public dates only.
+
+- June 2026: Editor MCP in the docs (4 June), the first public post (16 June), the changelog (3 July).
+- September 2026: the framework in private beta (docs and skill 18 September, changelog 1 October).
+- 22 October 2026: Superwall's keynote, "agents run your monetization".
+- November 2026: the access gate gone, code-first paywalls open to every app.
+
+<SideNote title="Sources for “Were we first?”">
+github.com/sonnylazuardi/cursor-talk-to-figma-mcp · docs.mcp-b.ai · developers.figma.com/docs/figma-mcp-server ·
+zuplo.com/blog/what-is-webmcp
+</SideNote>

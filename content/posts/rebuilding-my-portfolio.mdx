@@ -1,0 +1,170 @@
+---
+slug: rebuilding-my-portfolio
+title: Rebuilding my portfolio, layer by layer
+description: How this site was rebuilt from an empty repository. The stack, a design system taken from Shinsa, the shell, the writing, and the detail pass of shaders, transitions and Easter eggs on top.
+draft: true
+date: 2026-12-05
+---
+
+import { PlaceCard } from "@/components/home/place-card";
+import { TransitionDemo, WearDemo } from "@/components/posts/detail-pass";
+import { PressDemo, RampDemo, ShaderDemo, TypeDemo } from "@/components/posts/design-system";
+
+My last site was a Next.js template I had bent into shape over time. It worked, but I wanted a site built
+from decisions I had made myself, and a place I would actually write on. So I opened an empty repository and rebuilt
+it, one layer at a time: the design system first, then the page shell, then the home page, then the writing, and only
+at the very end the detail.
+
+The goal was a site that is extremely minimal and extremely detailed at once. Mostly text on a flat page, with the
+kind of care you only notice the second time you visit.
+
+## The stack
+
+It is a small Vite and React app with `wouter` for routing, deployed as static files on Cloudflare with one Worker
+beside them. There is no framework server. After `vite build`, a prerender step renders every page, post and case
+study to plain HTML, so the text and the head tags are there before any script runs, and RSS and the sitemap fall out
+of the same pass.
+
+The Worker does two small things: it counts visits, and it serves GitHub star counts. It asks GitHub at most once a
+day and caches the answer, and the page ships with the last known numbers written in, so a star count is never a
+skeleton or a spinner. It just quietly becomes correct.
+
+## A design system first
+
+I did not want to design pages; I wanted to design the parts and let the pages fall out. I started from the system I
+built for [Shinsa](https://shinsa.dev), which is about as clean and plain as I can make an interface, and softened it
+for a site you read rather than work in: everything you can press is fully rounded, and state changes ease over a
+short beat instead of snapping like an app.
+
+There are two grey ramps, surfaces and inks, and one blue. Every colour is a single `light-dark()` value, so dark
+mode is not a second stylesheet, just a different `color-scheme`.
+
+<RampDemo />
+
+Text is set in ABC Areal and code in Areal Mono, on an eight-step scale where each size carries its own line height
+and tracking. Until the fonts arrive, Arial and Menlo stand in, stretched to Areal's metrics, so not a single line
+re-wraps when they load.
+
+<TypeDemo />
+
+Every control is a pill, and every pill presses the same way: the fill draws in by a pixel while the label stays
+exactly where it is. The fill lives on `::before`, behind the label, so your hand feels the press and your eye never
+sees the word move.
+
+<PressDemo />
+
+The demos in this post are the whole system: tokens, type, press, motion curves and the shader, each live.
+Whenever a page needed something new, it was built as one of these pieces first.
+
+## The shell
+
+The shell is a header, a footer and a narrow column. The header holds my name and photo and the ways to reach me; as
+you scroll, a progressive blur gathers under it instead of a hard bar. The footer has the time in Berlin, and hovering
+it opens a small card with a globe.
+
+The hard rule for the shell was that it never moves. Not on load, not on navigation, not when a font swaps in. Every
+piece has its size reserved before it draws, and the header is the one thing that stays perfectly still while pages
+change underneath it.
+
+## Content and writing
+
+The home page is a few paragraphs about me, then lists: experience, projects, experiments and writing. Rows are
+quiet until you hover them; then one shared highlight glides from row to row, and a card follows your pointer with a
+still of whatever you are on. Projects show what they achieved rather than what they are built with: stars, installs,
+an award.
+
+Posts are MDX, so a post can hold a real component anywhere in the text. That was the whole point. I like writing
+that you can poke at, where a paragraph about an easing curve sits next to the curve, and you drag it. Drafts live in
+the same folder; until they ship they show up in the list as unlinked "Soon" rows, and their pages do not exist.
+
+## The detail pass
+
+With everything else in place, the last layer was the detail: stills that dissolve into each other, a globe
+that zooms all the way down to Berlin, pages that hand off instead of flashing, and a few dozen things to find if you
+poke at it.
+
+The rule for all of it was the same. It holds 60 fps on a laptop, it stops drawing the moment you can't see it, it
+steps aside under reduced motion, and it never moves a single line of text.
+
+### One shader primitive
+
+Everything that glows, drifts or dissolves goes through one component, `Shader`. It owns a WebGL2 canvas and handles
+the parts that are easy to get wrong:
+
+- It only draws while it's on screen and the tab is visible. An `IntersectionObserver` and `visibilitychange` stop
+  the loop, so a canvas you've scrolled past costs nothing.
+- Under reduced motion it renders one frame and holds it. The page still looks the same, it just doesn't move.
+- It draws at a capped pixel ratio, 1.5× on a retina screen, which looks the same and costs about half.
+- Without WebGL2 it falls back to WebGL1, and without either it shows a CSS gradient that matches the first frame.
+
+<ShaderDemo />
+
+The globe and the dissolving stills run on this same component, each loaded in its own chunk only when it's
+needed, so none of them competes with the first paint.
+
+### Stills that dissolve
+
+Hovering a project or an experiment brings up a card with its still. Moving to the next row doesn't swap the image,
+it dissolves into it through grain: each pixel crosses over at its own moment, picked from a grain of noise, so the
+change spreads like film developing rather than fading.
+
+The images are uploaded to the GPU once, when the list first comes near your pointer, never on page load. Without
+WebGL the card falls back to a plain crossfade of the same images. The caption under the still changes instantly;
+only the picture gets the effect, because words that fade read as lag.
+
+### Page transitions
+
+Pages hand off with the View Transitions API: the old page fades, the new one rises a few pixels into place, and the
+header doesn't move at all. That last part took the longest. The header, my name and my photo each get their own
+transition name, so the browser treats them as the same element on both pages and leaves them be.
+
+<TransitionDemo />
+
+<SideNote title="Why the photo used to jump">
+  The new page's photo was still decoding when the browser took its snapshot, so for a frame it wasn't there. The
+  photo is now decoded once, and every navigation waits for it before switching.
+</SideNote>
+
+The router waits for the next page's images too, up to 300 ms, so the new page appears complete instead of popping
+in piece by piece. Under reduced motion, or in a browser without the API, pages simply change.
+
+### The globe
+
+Hover <PlaceCard text="Berlin, Germany" place="berlin" /> and a globe spins to it. It's a dotted orthographic
+globe drawn in a fragment shader, so it stays smooth while you drag it around or scroll to zoom.
+
+Zoom far enough and the dots start drawing Berlin itself: the city limits, the Spree and the Havel, Müggelsee and the
+parks, sampled from OpenStreetMap at true scale. It's the same dot grid all the way down, so the city turns and
+zooms with the globe instead of sitting on top of it like a picture. And if you click the pretzel, the land slowly
+turns into pretzels.
+
+## Easter eggs
+
+There are 22 of them. Some are a keystroke away, some need a little patience, and a few only make sense on a desktop,
+so a phone gets its own set. A small counter in the footer opens the list, unfound ones first, each with a hint.
+
+My favourite is the simplest. Click my photo and I wave. Keep clicking and the print starts to age:
+
+<WearDemo />
+
+The wear follows you around the site for the rest of your visit, so the small photo in the header is just as worn.
+
+Others: type the Konami code and the page pulls back onto the screen of an arcade cabinet, still live under a CRT
+shader. Type `grid` and the page turns into its own blueprint, with every margin and padding drawn in. A page that
+doesn't exist is a TV with channels to flip through, and one of them is a test card. Leave the site alone for a bit
+and a screensaver comes on.
+
+Find all of them and the credits roll.
+
+## What it costs
+
+None of this is allowed near the first paint. The shaders load after the page is interactive, the stills only once
+you hover a list, and nothing here shifts the layout. The globe is the heaviest piece, and it only loads when you open
+it.
+
+## What is next
+
+Building it in layers meant every layer could be judged on its own before the next one went on, and the design
+system meant the last layers were mostly composition. The part I am most glad about is the writing: posts are now
+the easiest thing on the site to add, which was the reason for all of this. There are a few in the list marked
+"Soon". They are next.
