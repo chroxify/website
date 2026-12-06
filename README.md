@@ -30,7 +30,7 @@ Cloudflare Workers Builds deploys the Worker `website` (`wrangler.jsonc`) on eve
 
 Cloudflare finds `bun.lock` and installs with Bun. `bun run build` type checks, builds to `dist/` and prerenders every page; `wrangler deploy` uploads `dist/client` as assets with the Worker in `worker/index.ts`. Pull requests and other branches get preview builds only if that is turned on in the same settings.
 
-Before `main` first holds this site, stop Vercel building it: in the Vercel project that serves chroxify.com, set Settings → Git → Ignored Build Step to the custom command `[ "$VERCEL_GIT_COMMIT_REF" = "main" ] && exit 0 || exit 1` (exit 0 skips the build), so the archive branches still deploy and `main` never does. Otherwise Vercel rebuilds `main` as this Vite site, without the Worker, and fails or serves it with a dead `/api/*` until the domain moves to Cloudflare.
+Before `main` first holds this site, stop Vercel building it: in the Vercel project that serves chroxify.com, set Settings → Git → Ignored Build Step to the custom command `case "$VERCEL_GIT_COMMIT_REF" in 2021|2023|2024|2025|2026) exit 1;; *) exit 0;; esac` (exit 0 skips the build). Vercel then builds only the archive branches; `main` and every pull request branch, which now hold this Vite site, are skipped. Otherwise Vercel builds them as Next.js and fails (as it does on the pull request that moved this site here), or rebuilds `main` with a dead `/api/*` until the domain moves to Cloudflare.
 
 The Worker reads two secrets (see [Worker](#worker)). Set them once in the dashboard under Settings → Variables and Secrets, or with `bunx wrangler secret put <NAME>`. The custom domain `chroxify.com` is attached under Settings → Domains & Routes.
 
