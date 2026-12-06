@@ -1,0 +1,194 @@
+---
+slug: compaction-is-the-wrong-primitive
+title: Compaction is the wrong primitive for context management
+description: Why I built eunoe, a local proxy that folds old turns instead of compacting them, so long Claude Code sessions keep what you told them hundreds of turns ago.
+date: 2026-10-25
+---
+
+import { SideNote } from "@/components/article";
+import { BenchmarkDemo, EvidenceDemo, FoldDemo, RecallDemo, SessionDemo } from "@/components/posts/eunoe";
+
+In my experience, there are two main ways people work with Claude Code:
+
+- **Orchestration:** keeping the main thread small and delegating the actual work to subagents (which have isolated
+  context) that read files, run commands, dig through logs, and report back with a short summary. This keeps the
+  main thread from filling up, so compaction is rarely an issue.
+- **Long-running "mono-threads":** opening a session per feature and basically sticking with it until it's shipped,
+  letting the agent learn about the project as it goes, including what you decided, what you ruled out, and which
+  rules or preferences you established earlier.
+
+If you're mainly orchestrating, this post probably won't be as relevant, but if you're more like me and prefer
+long-running threads, you've probably noticed Claude Code's output quality degrading as sessions get longer.
+
+## The problem with long threads
+
+Long sessions are great until they aren't. It takes a bit to get the agent up to speed, but once it does and you've
+gone through a few rounds of feedback, the quality of its output can feel almost perfect.
+
+The reason for that, but also the problem, is that everything the agent touches stays in context. By turn 200, it's
+dragging along every file it opened and every log it printed since the start, and the thing you said a few turns ago
+is competing with all of it.
+
+When the window does fill, Claude Code's default solution is to compact. The whole session gets replaced with a
+nine-section summary, and anything the summary didn't consider important enough is gone. The exact error code, the
+reason you rejected an approach, or the rule you set at turn 40 are now completely unknown to the session you had
+already told all this to.
+
+The worst part isn't necessarily that it forgets, but that compaction defeats the whole purpose of using a
+mono-thread in the first place: keeping all the context you've spent hours building up.
+
+That's why I built [eunoe](https://github.com/chroxify/eunoe), a local proxy between Claude Code and the API that
+manages that context differently. It never compacts, it folds.
+
+## Folding
+
+The core idea behind folding is consolidating "one-time" context, meaning context that's really only relevant for
+that one turn. Claude usually uses a ton of tools throughout a session, but once a turn is finished, most of their
+output isn't needed anymore. The files it read can be read again, the grep commands can be rerun, and the edits are
+already reflected in the code, which it'll have to read again on a later turn anyway.
+
+One interesting observation I made is that Claude already writes a pretty accurate summary of what it did and what
+changed at the end of almost every turn, which I'll refer to as its "final reply". So when a turn folds, eunoe keeps
+your original message and Claude's final reply, while dropping most of the one-time tool calls in between.
+
+<FoldDemo />
+
+In my real sessions, Claude Code compacted after about 50 turns on average. A folded turn comes out to around 1k
+tokens, meaning a hundred turns take up roughly 100k tokens. This leaves enough room in the same 1M context window
+for 600+ turns before older context needs to be cut.
+
+If a session does eventually approach the 1M context limit, eunoe drops the oldest folded turns until it's back down
+to around 300k tokens. The cut is saved, so the prompt cache only needs to be rewritten once, but more on that below.
+
+<SessionDemo />
+
+## When to fold
+
+One issue with folding is that doing it after every turn would completely wreck the prompt cache. Claude's cache
+works through prefix matching, meaning that changing anything in the middle of a conversation forces everything
+after it to be written again, at 1.25× the price.
+
+To avoid this, eunoe folds in steps. The last 3 turns always stay untouched, while older turns remain intact until
+their tool outputs add up to 100k tokens, at which point everything except the last 3 turns folds at once. Between
+folds, the existing prefix stays the same, so the cache continues working as usual. You can see the steps in the
+demo above: the blue line climbs, drops at a fold, and climbs again.
+
+<SideNote anchor="back to reading from cache">
+  Across 181 folds in my own sessions, the request right after a fold was 99% cached (median). Across all ~75k
+  requests that went through eunoe, the median was 99.7%.
+</SideNote>
+
+This way, almost the entire session still benefits from prompt caching. The fold itself rewrites the cache once, but
+from the very next request it's back to reading from cache.
+
+## Evidence
+
+Dropping tool calls also means losing potentially important information buried in their outputs, like deployment
+IDs, error codes, or test results. To avoid this, eunoe scores each command's output line by line before folding,
+keeping the most important lines word for word alongside the command that produced them.
+
+<EvidenceDemo />
+
+The preserved output is capped at around 4,000 characters per turn, so large logs don't end up filling the context
+again. Reads, greps, and edits are skipped entirely since they can just be rerun or read again.
+
+Some useful information will inevitably still get dropped, which is where recall comes in.
+
+## Recall
+
+Nothing that gets folded is actually deleted. Every tool output, including those from subagents, and everything
+Claude said while working is kept locally, so when you send a new message, eunoe automatically searches through that
+history and brings back any relevant lines directly into your message before Claude starts working.
+
+<RecallDemo />
+
+This way, Claude starts the turn with the relevant context already in front of it instead of having to search for it
+itself. The search is just plain keyword matching, runs locally in about 6 ms, and gets pinned to the new user
+message so it doesn't break the prompt cache.
+
+## The transcript
+
+Automatic recall won't always find everything, which is why eunoe also keeps a complete, readable transcript of the
+session.
+
+Claude Code already stores its sessions as JSONL files, but those are pretty painful for an agent to search through.
+So eunoe renders the entire session into Markdown as it goes, with one file per turn and an index, including subagent
+runs.
+
+The agent knows where the transcript lives, so if something didn't come back through evidence or recall, it can grep
+through the original conversation in a couple of commands instead of guessing.
+
+## Does it actually work?
+
+The main goal behind eunoe was always improving quality and preserving context across long sessions. The token
+savings turned out to be a nice side effect, but what I really wanted to test was whether Claude could still
+remember what happened earlier in a session.
+
+To test this, I built a benchmark using 24 sessions of 90–120 turns each, with 600 facts planted at known points
+throughout the conversations and tested after compaction or folding. Answers were checked against the exact expected
+values, without using another model for grading.
+
+<BenchmarkDemo />
+
+After compaction, Claude Code answered 70% of the planted facts correctly and said "I don't know" to 172 of the 600.
+With eunoe, it answered 99% and only said "I don't know" once. It also followed earlier rules without being reminded
+slightly more often (95% vs 92%) and gave fewer wrong answers (3 vs 7).
+
+The same pattern held across 27 cut points taken from my real sessions. Looking at how much information from the last
+few turns before each cut was preserved, compaction retained just 33%, compared to 94% with folding.
+
+Admittedly, there are other ways to get similar recall, but they cost a lot more tokens: either by keeping everything
+in context, or by having Claude search for it over and over, both of which fill up the window faster and lead to
+compacting sooner.
+
+The interesting part is the transcript row. Simply telling Claude Code where to find its transcript gets it to the
+same 99% recall rate, but at the cost of 23 lookups per session and over 4× the tokens. Eunoe achieves the same recall
+with about one lookup every ten sessions, since the relevant context is usually already in the prompt when it's
+needed. It's also faster, averaging 39 seconds per session compared to 53 seconds with compaction and 88 seconds when
+Claude has to search the transcript itself.
+
+The benchmark is built from my own sessions, so I'd look at it as a useful signal rather than definitive proof. The
+full benchmark and implementation are available in the repo.
+
+## In practice
+
+Benchmarks are one thing, but I've been running eunoe on all my own work for the past few weeks, and `eunoe stats`
+shows what it's actually done.
+
+Over the last 4 weeks, it avoided 46 compactions and kept 24B input tokens out of my requests. At standard API
+prices, that would translate to about $4,400 in savings, or 29% less in API costs. This accounts for cache-read
+pricing on tokens that would have been cached, as well as the cost of every fold.
+
+My longest session went through 4.9M tokens of history across 270 turns, which would have triggered 6 compactions in
+Claude Code. Eunoe never summarized the conversation once, and whenever it had to drop older turns to stay within the
+context limit, they remained searchable through recall and the transcript.
+
+## See it on your own sessions
+
+You don't have to take my word for it. `eunoe replay` goes through your locally stored Claude Code sessions (usually
+from the last 30 days) and replays them through eunoe offline, without making any API calls or requiring a full
+installation:
+
+```bash
+bunx @chroxify/eunoe replay
+```
+
+In my case, it went through 3,186 sessions in about 14 seconds. Claude Code had compacted 68 times across those
+sessions, while eunoe would have sent 45% fewer input tokens, making it 43% cheaper once prompt caching is accounted
+for.
+
+## Try it
+
+Eunoe is fully open source, MIT licensed, and runs entirely locally. You can install and start it by running the
+following:
+
+```bash
+bun add -g @chroxify/eunoe
+eunoe start
+```
+
+Just make sure to enable it before starting a long session, since it can't recover context Claude Code has already
+compacted away. The full source is on [GitHub](https://github.com/chroxify/eunoe).
+
+If you run replay on your own sessions, I'd love to see the results, especially if you find cases where eunoe does
+worse!

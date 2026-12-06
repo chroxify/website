@@ -1,0 +1,54 @@
+---
+slug: attributing-views-to-revenue
+title: Attributing views to revenue
+description: Nothing links a creator's view to an install, let alone a purchase. A look at how a model can credit each video anyway, and how it checks itself against days it never saw.
+date: 2026-12-16
+draft: true
+---
+
+Draft. An outline to write into, not a post yet. It explains the ideas and shows the model deciding, on
+synthetic data; it does not give the exact formulas, the real numbers or the system behind it.
+
+## The question
+
+- Creators post short videos; installs and purchases come in later, somewhere else.
+- Nothing links a view to an install, and nothing links an install to a purchase. Yet "which video made the money" is the question that decides where the next dollar goes.
+- Interactive demo idea: a month of a synthetic day chart, views per video stacked, installs as a line on top. Ask the reader to guess which video drove the spike.
+
+## One ledger first
+
+- Spend and revenue from every source in one place, so return on spend is one question instead of a spreadsheet.
+- Costs counted as what was actually paid, fees included; refunds as negative revenue, not spend.
+
+## Why share-of-views is wrong
+
+- The naive split hands each day's installs out by share of views. Organic arrivals get credited to whoever posted that day, and a video watched today lands users next week.
+- Install rate per view moves with spikes, but it is a correlation, never attribution.
+- Interactive demo idea: a slider for the organic baseline; watch share-of-views over-credit every video as organic grows.
+
+## Stage one: installs
+
+- The idea: a day's installs are an organic baseline plus a little from every video that was watched recently, each at its own rate.
+- A video's rate starts from what similar videos do (same creator, platform, reach) and only moves away when its own evidence insists.
+- Why the lag stays short: a long one smooths every video into the shape of the baseline and steals organic installs.
+- Interactive demo idea: step through the fit on a small synthetic world and watch each video's rate settle.
+
+## Stage two: intent
+
+- The same idea one step down: from the installs each video probably brought to the purchases and paywall opens that followed.
+- Why it uses each video's expected installs rather than the day's real ones: the real ones carry the day's organic noise and pull every rate toward the average.
+
+## No verdicts
+
+- Every lift comes with a range, never a "scale" or a "cut". Value per view sorts the table; the call stays a person's.
+- The same video posted on two platforms is fitted per post and shown as one row.
+
+## Checking it against days it never saw
+
+- Hide some days, fit on the rest, predict the hidden ones. A change that does not predict hidden days better is not an improvement, however good it looks.
+- On synthetic worlds with a known answer, the model ranks videos correctly but stays conservative: a big true gap reads smaller than it is.
+- Interactive demo idea: the hidden days as gaps in the chart, three predictions drawn into them (per-video model, share-of-views, baseline only), the miss for each.
+
+## What did not make it in
+
+- Reading intent from comments: a nice idea, but a handful of comments per video is too little signal to help, and the hidden-days check said so.
