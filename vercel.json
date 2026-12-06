@@ -1,0 +1,4 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "ignoreCommand": "case \"$VERCEL_GIT_COMMIT_REF\" in 2021|2023|2024|2025|2026) exit 1;; *) exit 0;; esac"
+}
